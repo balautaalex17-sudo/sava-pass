@@ -7,6 +7,7 @@ import {
 } from "@/components/dashboard/SignupsTable";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { applicationDisplayAnswers } from "@/lib/dashboard/recruitment";
+import { readAllAttendanceRows as readAllRows } from "@/lib/dashboard/attendance-data";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 import {
@@ -158,13 +159,15 @@ export async function FormResponsesView({
   }));
   const applicationIds = applications.map((application) => application.id);
   const supabase = await createClient();
-  const [evaluationsResult, interviewsResult, invitationNotificationsResult] = applicationIds.length
+  const [evaluationRows, interviewsResult, invitationNotificationsResult] = applicationIds.length
     ? await Promise.all([
-      supabase
+      readAllRows<EvaluationRow>((from, to) => supabase
         .from("application_evaluations")
         .select("application_id, reviewer_id, rating, comment, base_score, question_scores, updated_at")
         .in("application_id", applicationIds)
-        .order("updated_at", { ascending: false }),
+        // An immutable, unique order keeps score updates from moving rows between pages.
+        .order("id")
+        .range(from, to)),
       supabaseAdmin
         .from("interviews")
         .select("application_id")
@@ -178,15 +181,14 @@ export async function FormResponsesView({
         .eq("channel", "email"),
     ])
     : [
-      { data: [], error: null },
+      [],
       { data: [], error: null },
       { data: [], error: null },
     ];
-  if (evaluationsResult.error) throw evaluationsResult.error;
   if (interviewsResult.error) throw interviewsResult.error;
   if (invitationNotificationsResult.error) throw invitationNotificationsResult.error;
 
-  const evaluationRows = (evaluationsResult.data ?? []) as EvaluationRow[];
+  evaluationRows.sort((left, right) => right.updated_at.localeCompare(left.updated_at));
   const evaluatorIds = [...new Set(evaluationRows.map((evaluation) => evaluation.reviewer_id))];
   const { data: evaluatorProfiles, error: evaluatorProfilesError } = evaluatorIds.length
     ? await supabaseAdmin
