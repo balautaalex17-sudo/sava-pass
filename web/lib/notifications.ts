@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sendEmail } from "@/lib/email";
+import { renderInterviewInvitationEmail } from "@/lib/interview-invitation-email";
 import { logServerError } from "@/lib/server-log";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -159,7 +160,7 @@ export async function deliverNotification(
 
   const { data: notification, error: notificationError } = await supabaseAdmin
     .from("notifications")
-    .select("id, recipient_email, channel, subject, body, attempts")
+    .select("id, recipient_email, channel, template_key, subject, body, attempts")
     .eq("id", id)
     .maybeSingle();
 
@@ -204,10 +205,12 @@ export async function deliverNotification(
   const result = await sendEmail({
     to: notification.recipient_email,
     subject: notification.subject || "Mesaj SavaPass",
-    html: renderNotificationEmail(
-      notification.body,
-      ticketQrAttachment ? TICKET_QR_CONTENT_ID : undefined,
-    ),
+    html: notification.template_key === "interview_invitation"
+      ? renderInterviewInvitationEmail(notification.body)
+      : renderNotificationEmail(
+        notification.body,
+        ticketQrAttachment ? TICKET_QR_CONTENT_ID : undefined,
+      ),
     text: notification.body,
     idempotencyKey: `notification-${notification.id}-attempt-${notification.attempts + 1}`,
     ...(ticketQrAttachment ? { attachments: [ticketQrAttachment] } : {}),
