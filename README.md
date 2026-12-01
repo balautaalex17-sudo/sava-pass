@@ -2,7 +2,7 @@
 
 Ticketing platform and club website for **Interact Sf. Sava**, a student Interact club in Bucharest.
 
-**Live:** [sava-pass.vercel.app](https://sava-pass.vercel.app)
+**Live:** [interactsfsava.com](https://www.interactsfsava.com)
 
 A student opens an event, pays online and gets a ticket with a QR code by email. At the door, the club's team scans it with a phone camera and the app tells them right away whether the ticket is valid, already used or fake. Around the ticketing sits everything else a club of volunteers needs: a public website, a member area and a board dashboard, so a small team can run events that would otherwise need a lot more people.
 
